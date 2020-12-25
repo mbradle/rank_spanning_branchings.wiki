@@ -1,8 +1,8 @@
 # Algorithm Description
 
-The *rank_spanning_branchings()* function finds, in order by branching weight, the spanning branchings in a directed graph with weighted edges. If the order of a directed graph is *N(, a spanning branching is an acyclic subgraph of that graph with <tt>N-1</tt> edges such that no vertex has indegree larger than one.  The weight of the branching is the sum of the weights of the edges in the branching. This function uses the Camerini et al. algorithm [[1]](#[1]-p.-m.-camerini,-l.-fratta,-and-f.-maffioli) to compute the branchings in order by branching weight.  Once the routine finds a branching, the routine calls a user-supplied BranchingProcessor to process the branching and then moves on to find the next branching.  The user-supplied BranchingProcessor must take as input a <a href="filtered_graph.html">filtered view</a> of the parent graph that gives the branching.
+The *rank_spanning_branchings()* function finds, in order by branching weight, the spanning branchings in a directed graph with weighted edges. If the order of a directed graph is *N(, a spanning branching is an acyclic subgraph of that graph with <tt>N-1</tt> edges such that no vertex has indegree larger than one.  The weight of the branching is the sum of the weights of the edges in the branching. This function uses the [Camerini et al.](https://onlinelibrary.wiley.com/doi/abs/10.1002/net.3230100202) algorithm to compute the branchings in order by branching weight.  Once the routine finds a branching, the routine calls a user-supplied BranchingProcessor to process the branching and then moves on to find the next branching.  The user-supplied BranchingProcessor must take as input a <a href="filtered_graph.html">filtered view</a> of the parent graph that gives the branching.
 
-The Camerini et al. algorithm starts with a directed graph that has a single root vertex (that is, a vertex that has indegree equal to zero and outdegree not equal to zero).  The procedure *RANK* finds from the procedure *BEST* the spanning branching *A* with the largest branching weight, denoted *d(A)*. The <a href="./rank_spanning_branchings.html#concept:BranchingProcessor">BranchingProcessor</a> is invoked on <i>A</i>, and if it returns true, the procedure continues.  The procedure <tt>NEXT</tt> is then invoked to find the edge *e* such that when *e* is removed from *G*, *BEST* will find the next largest branching. *NEXT* also returns *&delta;* such that *d(A)-&delta;* is the weight of the next largest branching.
+The [Camerini et al.](https://onlinelibrary.wiley.com/doi/abs/10.1002/net.3230100202) algorithm starts with a directed graph that has a single root vertex (that is, a vertex that has indegree equal to zero and outdegree not equal to zero).  The procedure *RANK* finds from the procedure *BEST* the spanning branching *A* with the largest branching weight, denoted *d(A)*. The <a href="./rank_spanning_branchings.html#concept:BranchingProcessor">BranchingProcessor</a> is invoked on <i>A</i>, and if it returns true, the procedure continues.  The procedure <tt>NEXT</tt> is then invoked to find the edge *e* such that when *e* is removed from *G*, *BEST* will find the next largest branching. *NEXT* also returns *&delta;* such that *d(A)-&delta;* is the weight of the next largest branching.
 
 *RANK* keeps a priority queue of tuples with elements *(weight, edge, branching, Y, Z)*.  The element *branching* is a set of edges giving a branching.  *Y* is a set of edges that must be included in a branching. *Z* is a set of edges that must be excluded from a branching.  After each evaluation of *NEXT*, the appropriate tuple is inserted into *Q*. The priority queue ranks tuples by the *weight* entry.  Once the maximum weight branching is found, *RANK* finds subsequent branchings by popping a tuple off the top of *Q* and running *BEST*.  Possible descendants are then evaluated with *NEXT*.
 
@@ -26,7 +26,9 @@ RANK(<i>G, BranchingProcessor()</i>)
   return
 </pre>
 
-The procedure <tt>NEXT</tt> constructs the constrained graph <i>H</i> as in <tt>BEST</tt>.  It examines each edge in the branching to determine whether swapping an edge not in the input branching for an edge in the branching results in a smaller weight difference.  Only those alternative edges for which the target of the branching edge (to be replaced) is not an ancestor of the source of the alternative edge in the branching are allowed as possible swapped edges (as determined by procedure <tt>SEEK</tt>). Cycles are handled as in <tt>BEST</tt>.   <tt>NEXT</tt> returns the edge <i>e</i> that when removed from the input graph to <tt>BEST</tt> will give the next best branching and the weight difference between the current best branching and the next best descendent.
+
+The procedure <tt>BEST</tt> is the [Chu-Liu](https://ci.nii.ac.jp/naid/20000622233/)/[Edmond's](https://books.google.com.mx/books?hl=en&lr=&id=z0ThR0MFowkC&oi=fnd&pg=PA233&dq=optimum+branchings+edmonds&ots=9UljVdDy7h&sig=QB18Z6s-8vtoSt9m0A13TjYxV6s#v=onepage&q=optimum%20branchings%20edmonds&f=false) algorithm in the form adopted by [Tarjan (https://onlinelibrary.wiley.com/doi/abs/10.1002/net.3230070103) and
+[Camerini et al.](https://onlinelibrary.wiley.com/doi/10.1002/net.3230090403).  The procedure begins by constructing a subgraph <i>H</I> of <i>G</i>.  To construct <i>H</I>, the procedure loops over each edge in <i>Y</i> and removes from the graph every other edge with the same target.  This ensures that the edges in <i>Y</i> will be part of the branching found in this invocation of <tt>BEST</tt>.  The procedure then removes the edges in <i>Z</i> from the graph; thus, the edges in <i>Z</i> will not be part of the branching. <tt>BEST</tt> finds the largest edge into each vertex.  When a cycle forms, the cycle is condensed to a new vertex (such that the graph becomes <i>H<sub>C</sub></i>) and the weight of edges into the cycle (that is, into the new vertex) are modified.  The modification is such that, if <i>v</i> is a vertex in the cycle and is the invertex for edge <i>e</i> whose source is outside the cycle, the weight of <i>e</i> is modified by adding the weight of the least costly edge within the cycle and subtracting the weight of the cycle edge into <i>v</I>. This proceeds until all vertices have been examined.  The condensed graph is then expanded to give the best branching given the constraints <i>Y</i> and </i>Z</i>.
 
 <pre>
 BEST(<i>G, Y, Z</i>)
@@ -59,6 +61,8 @@ BEST(<i>G, Y, Z</i>)
   <i>A := {&beta;(v):v &ne; root is a vertex of G}</i>
   return <i>A</i>
 </pre>
+
+The procedure <tt>NEXT</tt> constructs the constrained graph <i>H</i> as in <tt>BEST</tt>.  It examines each edge in the branching to determine whether swapping an edge not in the input branching for an edge in the branching results in a smaller weight difference.  Only those alternative edges for which the target of the branching edge (to be replaced) is not an ancestor of the source of the alternative edge in the branching are allowed as possible swapped edges (as determined by procedure <tt>SEEK</tt>). Cycles are handled as in <tt>BEST</tt>.   <tt>NEXT</tt> returns the edge <i>e</i> that when removed from the input graph to <tt>BEST</tt> will give the next best branching and the weight difference between the current best branching and the next best descendent.
 
 <pre>
 NEXT(<i>G, A, Y, Z</i>)
@@ -94,17 +98,6 @@ SEEK(<i>b, Q, A, H </i>)
   <b>end for</b>
   return -&infin;
 </pre>
-
-# References
-
-#### [1] P. M. Camerini, L. Fratta, and F. Maffioli
-<em>The K Best Spanning Arborescences of a Network</em>, Networks 10: 91-110, 1980.
-
-#### [2] Y. J. Chu and T. H. Liu
-<em>On the Shortest Arborescence of a Directed Graph</em>, Science Sinica 14: 1396-1400, 1965.
-
-#### [3] J. Edmonds
-<em>Optimum Branchings</em>, J. Res. Nat. Bur. Standards 71B: 233-240, 1967.
 
 ---
 
